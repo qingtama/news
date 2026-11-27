@@ -1,0 +1,87 @@
+"""配图：下载文章原图 + 生成封面。"""
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+from typing import List, Optional
+
+import httpx
+
+from .models import Article
+
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+
+
+def _ext_from_url(url: str, content_type: str) -> str:
+    m = re.search(r"\.(jpe?g|png|webp|gif)(?:\?|$)", url, flags=re.I)
+    if m:
+        ext = m.group(1).lower()
+        return "jpg" if ext == "jpeg" else ext
+    ct = content_type.split(";")[0].strip()
+    return {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/gif": "gif",
+    }.get(ct, "jpg")
+
+
+def download_images(articles: List[Article], images_dir: Path) -> None:
+    """把文章配图下载到本地，失败则跳过（文章不配图）。"""
+    images_dir.mkdir(parents=True, exist_ok=True)
+    with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True, timeout=30.0) as client:
+        for i, a in enumerate(articles):
+            if not a.image_url:
+                continue
+            try:
+                r = client.get(a.image_url)
+                r.raise_for_status()
+                ct = r.headers.get("content-type", "")
+                if not ct.startswith("image/"):
+                    print(f"[images] skip {a.image_url}: not image ({ct})")
+                    continue
+                ext = _ext_from_url(a.image_url, ct)
+                fname = f"item-{i:02d}.{ext}"
+                (images_dir / fname).write_bytes(r.content)
+                a.local_image = f"images/{fname}"
+            except httpx.HTTPError as e:
+                print(f"[images] download failed {a.image_url}: {e}")
+
+
+def generate_cover(
+    headline: str,
+    out_path: Path,
+    api_key: Optional[str] = None,
+) -> Optional[str]:
+    """用智谱 CogView 生成本周封面，返回本地相对路径（相对于 out_path 的父目录）。"""
+    api_key = api_key or os.environ.get("ZHIPU_API_KEY")
+    if not api_key:
+        print("[images] ZHIPU_API_KEY not set, skip cover generation")
+        return None
+    try:
+        from zhipuai import ZhipuAI
+    except ImportError:
+        print("[images] zhipuai not installed, skip cover generation")
+        return None
+
+    client = ZhipuAI(api_key=api_key)
+    prompt = (
+        f"杂志封面风格插画，主题：本周音乐资讯。{headline}。"
+        "现代、简洁、有设计感，色块与几何构图，留白充足，无文字。"
+    )
+    try:
+        resp = client.images.generations(
+            model="cogview-3-flash",
+            prompt=prompt,
+            size="1440x720",
+        )
+        url = resp.data[0].url
+        with httpx.Client(timeout=60.0) as client_http:
+            r = client_http.get(url)
+            r.raise_for_status()
+        out_path.write_bytes(r.content)
+        return f"images/{out_path.name}"
+    except Exception as e:  # noqa: BLE001 - 封面失败不应中断整个流程
+        print(f"[images] cover generation failed: {e}")
+        return None

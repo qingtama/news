@@ -1,0 +1,6 @@
+feedparser==6.0.11
+httpx==0.28.1
+pyyaml==6.0.2
+openai==1.68.2
+zhipuai==2.1.5.20230904
+pytest==8.3.5
