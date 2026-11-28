@@ -1,6 +1,7 @@
 """配图：下载文章原图 + 生成封面。"""
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -28,8 +29,13 @@ def _ext_from_url(url: str, content_type: str) -> str:
 
 
 def download_images(articles: List[Article], images_dir: Path) -> None:
-    """把文章配图下载到本地，失败则跳过（文章不配图）。"""
+    """把文章配图下载到本地，失败则跳过（文章不配图）。
+
+    RSS 里的缩略图经常是站点通用图（logo、默认封面），多篇新闻会拿到同一张。
+    这里按文件内容 hash 去重：同一张图只给第一条新闻用，其余视为无图。
+    """
     images_dir.mkdir(parents=True, exist_ok=True)
+    seen_hashes: set = set()
     with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True, timeout=30.0) as client:
         for i, a in enumerate(articles):
             if not a.image_url:
@@ -41,6 +47,11 @@ def download_images(articles: List[Article], images_dir: Path) -> None:
                 if not ct.startswith("image/"):
                     print(f"[images] skip {a.image_url}: not image ({ct})")
                     continue
+                digest = hashlib.sha1(r.content).hexdigest()
+                if digest in seen_hashes:
+                    print(f"[images] skip duplicate image for: {a.title[:50]}")
+                    continue
+                seen_hashes.add(digest)
                 ext = _ext_from_url(a.image_url, ct)
                 fname = f"item-{i:02d}.{ext}"
                 (images_dir / fname).write_bytes(r.content)

@@ -18,32 +18,78 @@ def _norm_title(t: str) -> str:
     return t
 
 
+STOP_WORDS = {
+    "the", "a", "an", "and", "or", "of", "in", "on", "at", "to", "for",
+    "is", "are", "was", "were", "be", "new", "announces", "announce",
+    "announced", "shares", "share", "shared", "release", "releases",
+    "released", "video", "song", "track", "album", "ep", "single",
+    "music", "watch", "listen", "listen to", "debut", "tour", "says",
+    "talks", "reveals", "why", "how", "what", "his", "her", "their",
+    "with", "over", "after", "before", "from", "into", "about", "its",
+    "this", "that", "will", "has", "have", "had", "not", "but", "as",
+    "official", "version", "drops", "drop", "dropped", "unveils", "out",
+    "now", "exclusive", "interview", "review", "photos", "see", "full",
+    "lineup", "details", "here", "all", "best", "most", "more",
+    "launches", "launch", "launched", "opens", "opened", "teams", "team",
+    "up", "performs", "performed", "performs", "hits", "hit", "takes",
+    "stage", "brings", "bring", "joins", "joined", "hosts", "hosted",
+    "celebrates", "celebrated", "honors", "honored", "pays", "tribute",
+    "remember", "remembers", "remembered", "dead", "dies", "died",
+    "thanks", "thanksgiving", "christmas", "holiday", "nfl", "nba",
+    "awards", "award", "show", "night", "day", "week", "year",
+}
+
+
 def _tokens(t: str) -> set:
-    stop = {
-        "the", "a", "an", "and", "or", "of", "in", "on", "at", "to", "for",
-        "is", "are", "was", "were", "be", "new", "announces", "announce",
-        "announced", "shares", "share", "shared", "release", "releases",
-        "released", "video", "song", "track", "album", "ep", "single",
-        "music", "watch", "listen", "listen to", "debut", "tour",
-    }
-    return {w for w in _norm_title(t).split() if w not in stop and len(w) > 1}
+    return {w for w in _norm_title(t).split() if w not in STOP_WORDS and len(w) > 1}
 
 
-def is_similar(a: str, b: str) -> bool:
-    """Jaccard 相似度 > 0.5 视为同一事件。"""
-    ta, tb = _tokens(a), _tokens(b)
-    if not ta or not tb:
-        return False
-    inter = len(ta & tb)
-    union = len(ta | tb)
-    return union > 0 and inter / union > 0.5
+def _proper_nouns(text: str) -> set:
+    """提取摘要中的专有名词（首字母大写的词，不在句首），作为实体指纹。"""
+    words = re.findall(r"\b[A-Z][a-zA-Z']{2,}\b", text)
+    common = {"The", "This", "That", "Monday", "Tuesday", "Wednesday", "Thursday",
+              "Friday", "Saturday", "Sunday", "January", "February", "March", "April",
+              "May", "June", "July", "August", "September", "October", "November",
+              "December", "Billboard", "Rolling", "Stone", "Pitchfork", "NME",
+              "Stereogum", "Getty", "Images", "Photo", "Read", "Watch", "Listen",
+              "According", "Earlier", "Last", "Year", "Week", "Music", "Apple",
+              "Spotify", "Amazon"}
+    return {w.lower() for w in words if w not in common}
+
+
+def fingerprint(a: Article) -> set:
+    """一篇文章的身份指纹：标题实词 + 摘要中的专有名词。"""
+    return _tokens(a.title) | _proper_nouns(a.summary or "")
+
+
+def is_similar(a: Article, b: Article) -> bool:
+    """同一事件的判定，满足任一即可：
+    1. 标题词集 Jaccard > 0.5
+    2. 标题实词有 ≥2 个相同（人名/作品名等核心词重合）
+    3. 指纹重合度 > 0.4 且至少共享 3 个词
+    """
+    ta, tb = _tokens(a.title), _tokens(b.title)
+    if ta and tb:
+        inter, union = len(ta & tb), len(ta | tb)
+        if union and inter / union > 0.5:
+            return True
+        # 两个短标题共享 ≥3 个实词，视为同一事件（只共享艺人名不够）
+        if len(ta & tb) >= 3 and len(ta) <= 7 and len(tb) <= 7:
+            return True
+    fa, fb = fingerprint(a), fingerprint(b)
+    if fa and fb:
+        inter, union = len(fa & fb), len(fa | fb)
+        if len(fa & fb) >= 4 and inter / union > 0.4:
+            return True
+    return False
 
 
 def dedupe(articles: List[Article]) -> List[Article]:
     """跨源去重：同一事件保留 source_weight 最高的一条。"""
     kept: List[Article] = []
     for a in sorted(articles, key=lambda x: -x.source_weight):
-        if any(is_similar(a.title, k.title) for k in kept):
+        if any(is_similar(a, k) for k in kept):
+            print(f"[dedupe] skip duplicate: {a.title[:60]}")
             continue
         kept.append(a)
     return kept

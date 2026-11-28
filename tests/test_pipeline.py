@@ -5,6 +5,23 @@ from music_weekly.config import Config
 from music_weekly.models import Article
 from music_weekly.select import dedupe, is_similar, score_article, select
 from music_weekly.render import render
+from music_weekly.summarize import _extract_json
+
+
+class TestExtractJson:
+    def test_object_with_items(self):
+        assert _extract_json('{"items": [{"id": 0}]}') == [{"id": 0}]
+
+    def test_bare_array_in_fence(self):
+        assert _extract_json('```json\n[{"id": 1}]\n```') == [{"id": 1}]
+
+    def test_plain_array(self):
+        assert _extract_json('[{"id": 2}]') == [{"id": 2}]
+
+    def test_invalid_raises(self):
+        import pytest
+        with pytest.raises(ValueError):
+            _extract_json("no json here")
 
 
 def _cfg() -> Config:
@@ -34,11 +51,29 @@ def _art(title: str, days_ago: float = 0, **kw) -> Article:
 
 
 class TestSimilar:
-    def test_same_event_different_sources(self):
-        assert is_similar("Taylor Swift announces new album", "Taylor Swift announces new album")
+    def test_same_title(self):
+        assert is_similar(_art("Taylor Swift announces new album"), _art("Taylor Swift announces new album"))
+
+    def test_same_event_different_headlines(self):
+        a = _art("Olivia Rodrigo Drops Official Version of 'Miss This Christmas' on Amazon Music",
+                 summary="Olivia Rodrigo has released Miss This Christmas.")
+        b = _art("Olivia Rodrigo Shares Second Holiday Song 'Miss This Christmas'",
+                 summary="Olivia Rodrigo unveiled Miss This Christmas via Amazon Music.")
+        assert is_similar(a, b)
 
     def test_different_events(self):
-        assert not is_similar("Taylor Swift announces new album", "Drake drops surprise mixtape")
+        assert not is_similar(
+            _art("Taylor Swift announces new album"),
+            _art("Drake drops surprise mixtape"),
+        )
+
+    def test_different_events_same_artist(self):
+        # 同一艺人的两件不同事不应合并
+        a = _art("Snoop Dogg Teams Up With Feid for Thanksgiving Single",
+                 summary="Snoop Dogg and Feid recorded a song in Los Angeles.")
+        b = _art("Snoop Dogg Launches Cereal Brand",
+                 summary="Snoop Dogg announced a breakfast cereal called Snoop Loopz.")
+        assert not is_similar(a, b)
 
 
 class TestDedupe:
