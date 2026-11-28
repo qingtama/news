@@ -61,7 +61,6 @@ def download_images(articles: List[Article], images_dir: Path) -> None:
 
 
 def generate_cover(
-    headline: str,
     out_path: Path,
     api_key: Optional[str] = None,
 ) -> Optional[str]:
@@ -77,9 +76,12 @@ def generate_cover(
         return None
 
     client = ZhipuAI(api_key=api_key)
+    # 纯图形化、无人物、无文字：避免 AI 生图在人脸和文字上翻车
     prompt = (
-        f"杂志封面风格插画，主题：本周音乐资讯。{headline}。"
-        "现代、简洁、有设计感，色块与几何构图，留白充足，无文字。"
+        "扁平风格矢量插画，音乐主题横幅。画面元素：黑胶唱片、音符、声波、"
+        "耳机、钢琴键、几何色块。大胆的撞色配色（深蓝、橙、粉、米白），"
+        "现代平面设计感，构图简洁，大量留白，中央区域留空。"
+        "不要人物，不要人脸，不要任何文字、字母、数字、logo、水印。"
     )
     try:
         resp = client.images.generations(

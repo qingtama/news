@@ -27,9 +27,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="生成每周音乐资讯简报")
     parser.add_argument("--config", default="config.yaml", help="配置文件路径")
     parser.add_argument("--dry-run", action="store_true", help="只抓取和初筛，不调用 LLM / 生图")
+    parser.add_argument("--cover-only", action="store_true", help="只重新生成封面图，不抓取/不调 LLM")
     args = parser.parse_args()
 
     cfg = Config.load(args.config)
+
+    if args.cover_only:
+        issue_id = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        images_dir = Path(cfg.output_dir) / issue_id / "images"
+        images_dir.mkdir(parents=True, exist_ok=True)
+        cover = generate_cover(images_dir / "cover.jpg")
+        print(f"[main] cover: {cover or 'failed'}")
+        return 0 if cover else 1
     print(f"[main] fetching {len(cfg.feeds)} feeds ...")
     articles = fetch_all(cfg.feeds)
     if not articles:
@@ -54,8 +63,7 @@ def main() -> int:
     images_dir = output_root / issue_id / "images"
 
     download_images(articles, images_dir)
-    top_headline = articles[0].headline or articles[0].title
-    cover = generate_cover(top_headline, images_dir / "cover.jpg")
+    cover = generate_cover(images_dir / "cover.jpg")
 
     md = render(articles, cover, issue_id)
     path = write_article(md, output_root, issue_id)
