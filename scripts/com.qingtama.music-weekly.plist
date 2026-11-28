@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.qingtama.music-weekly</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/haoxiuqing/Code/news/.venv/bin/python</string>
+        <string>-m</string>
+        <string>music_weekly.main</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/haoxiuqing/Code/news</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/Users/haoxiuqing/Code/news/src</string>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+
+    <!-- 每周一 09:00（北京时间）。launchd 用的是本机时区。 -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>1</integer>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- 电脑在 09:00 处于睡眠状态时，唤醒后尽快补跑一次 -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/haoxiuqing/Code/news/logs/music-weekly.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/haoxiuqing/Code/news/logs/music-weekly.err.log</string>
+</dict>
+</plist>

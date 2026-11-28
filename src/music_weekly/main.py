@@ -1,7 +1,7 @@
 """音乐周报入口。
 
 用法：
-    python -m music_weekly.main            # 完整流程
+    python -m music_weekly.main            # 完整流程（Key 从 .env 或环境变量读取）
     python -m music_weekly.main --dry-run  # 只抓取+初筛，不调 LLM/生图
 """
 from __future__ import annotations
@@ -10,6 +10,8 @@ import argparse
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 from .config import Config
 from .fetch import fetch_all
@@ -20,6 +22,9 @@ from .summarize import summarize
 
 
 def main() -> int:
+    # 从项目根目录的 .env 读取 API Key（已 gitignore）
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
     parser = argparse.ArgumentParser(description="生成每周音乐资讯简报")
     parser.add_argument("--config", default="config.yaml", help="配置文件路径")
     parser.add_argument("--dry-run", action="store_true", help="只抓取和初筛，不调用 LLM / 生图")

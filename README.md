@@ -1,42 +1,48 @@
 # 音乐周报（Music Weekly）
 
-每周自动从 Billboard、Rolling Stone、Pitchfork 等公开 RSS 源抓取音乐资讯，经 AI 整理成一篇分类的中文图文周报。
+每周自动从 Billboard、Rolling Stone、Pitchfork 等公开 RSS 源抓取音乐资讯，经 AI 整理成一篇分类的中文图文周报。纯本地运行，API Key 只存在本机 `.env` 中。
 
 ## 流程
 
 ```
-RSS 抓取 → 时间过滤/关键词打分/去重 → DeepSeek 分类+中文摘要 → 下载配图 + AI 生成封面 → Markdown 输出 → git 提交
+RSS 抓取 → 时间过滤/关键词打分/去重 → DeepSeek 分类+中文摘要 → 下载配图 + AI 生成封面 → Markdown 输出
 ```
 
 输出在 `output/YYYY-MM-DD/index.md`，配图在同目录 `images/`。
 
-## 本地运行
+## 首次安装
 
 ```bash
+cd /Users/haoxiuqing/Code/news
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-export DEEPSEEK_API_KEY=sk-xxx
-export ZHIPU_API_KEY=xxx
-
-PYTHONPATH=src python -m music_weekly.main            # 完整流程
-PYTHONPATH=src python -m music_weekly.main --dry-run  # 只抓取+初筛，不调 LLM
-pytest -q                                            # 单元测试
+cp .env.example .env
+# 编辑 .env 填入两个 Key：
+#   DEEPSEEK_API_KEY  https://platform.deepseek.com
+#   ZHIPU_API_KEY     https://open.bigmodel.cn
 ```
 
-## 定时
+## 运行
 
-`.github/workflows/weekly.yml`：每周一北京时间 09:00 自动运行，产物提交到 `output/`。
+```bash
+./scripts/schedule.sh run       # 手动跑一次
+python -m music_weekly.main --dry-run   # 只抓取+初筛，不调 LLM，用于调试
+pytest -q                               # 单元测试
+```
 
-需要在仓库 **Settings → Secrets and variables → Actions** 添加：
+需要 `PYTHONPATH=src`，或者直接用上面封装好的脚本。
 
-| Secret | 说明 | 获取地址 |
-|---|---|---|
-| `DEEPSEEK_API_KEY` | 文本摘要/分类 | https://platform.deepseek.com |
-| `ZHIPU_API_KEY` | AI 生成封面图 | https://open.bigmodel.cn |
+## 定时（macOS launchd）
 
-也可以在 Actions 页面手动触发（workflow_dispatch）。
+```bash
+./scripts/schedule.sh install    # 安装，每周一 09:00 自动运行
+./scripts/schedule.sh status     # 查看状态
+./scripts/schedule.sh uninstall  # 卸载
+```
+
+日志在 `logs/music-weekly.log`。电脑在运行时间处于睡眠状态的话，唤醒后会补跑一次；关机状态下则不会跑，开机后可手动 `run` 一次。
 
 ## 配置
 
