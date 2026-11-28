@@ -3,8 +3,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
-.env
 *.egg-info/
 .DS_Store
 logs/
 *.err.log
+
+# 本地实际使用的 launchd 配置（含 Key），只提交 .template
+scripts/macos-com.qingtama.music-weekly.plist
+*LaunchAgents*

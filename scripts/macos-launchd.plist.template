@@ -7,23 +7,25 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/haoxiuqing/Code/news/.venv/bin/python</string>
-        <string>-m</string>
-        <string>music_weekly.main</string>
+        <string>__PYTHON__</string>
+        <string>__ROOT__/run.py</string>
     </array>
 
     <key>WorkingDirectory</key>
-    <string>/Users/haoxiuqing/Code/news</string>
+    <string>__ROOT__</string>
 
+    <!-- launchd 不读 .zshrc，Key 由 macos_install.sh 从当前 shell 环境注入 -->
     <key>EnvironmentVariables</key>
     <dict>
-        <key>PYTHONPATH</key>
-        <string>/Users/haoxiuqing/Code/news/src</string>
+        <key>DEEPSEEK_API_KEY</key>
+        <string>__DEEPSEEK_API_KEY__</string>
+        <key>ZHIPU_API_KEY</key>
+        <string>__ZHIPU_API_KEY__</string>
         <key>PATH</key>
         <string>/usr/local/bin:/usr/bin:/bin</string>
     </dict>
 
-    <!-- 每周一 09:00（北京时间）。launchd 用的是本机时区。 -->
+    <!-- 每周一 09:00（本机时区） -->
     <key>StartCalendarInterval</key>
     <dict>
         <key>Weekday</key>
@@ -34,13 +36,12 @@
         <integer>0</integer>
     </dict>
 
-    <!-- 电脑在 09:00 处于睡眠状态时，唤醒后尽快补跑一次 -->
     <key>RunAtLoad</key>
     <false/>
 
     <key>StandardOutPath</key>
-    <string>/Users/haoxiuqing/Code/news/logs/music-weekly.log</string>
+    <string>__ROOT__/logs/music-weekly.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/haoxiuqing/Code/news/logs/music-weekly.err.log</string>
+    <string>__ROOT__/logs/music-weekly.err.log</string>
 </dict>
 </plist>
