@@ -32,6 +32,8 @@ def _cfg() -> Config:
             "巡演": ["tour"],
             "榜单": ["hot 100"],
         },
+        exclude_keywords=["coupon"],
+        downgrade_keywords=["nfl", "thanksgiving"],
         top_n=3,
         days=7,
         max_per_category=3,
@@ -96,6 +98,30 @@ class TestSelect:
         a = _art("New album out now", summary="the album drops")
         b = _art("Some random thing", summary="")
         assert score_article(a, cfg) > score_article(b, cfg)
+
+    def test_downgrade_beats_keyword(self):
+        # 同样命中 tour，但带 NFL 的应该排后面
+        cfg = _cfg()
+        a = _art("Band announces tour dates")
+        b = _art("Band performs at NFL halftime tour kickoff")
+        assert score_article(a, cfg) > score_article(b, cfg)
+
+    def test_title_keyword_weighs_more_than_summary(self):
+        cfg = _cfg()
+        a = _art("New album", summary="")
+        b = _art("Something", summary="about an album")
+        assert score_article(a, cfg) > score_article(b, cfg)
+
+
+class TestExclude:
+    def test_exclude_only_matches_title(self):
+        cfg = _cfg()
+        arts = [
+            _art("Artist releases new album", summary="Use this coupon for a discount"),
+            _art("Best coupon deals this week"),
+        ]
+        kept = select(arts, cfg, now=datetime.now(timezone.utc))
+        assert [a.title for a in kept] == ["Artist releases new album"]
 
 
 class TestRender:

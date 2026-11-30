@@ -95,27 +95,29 @@ def dedupe(articles: List[Article]) -> List[Article]:
     return kept
 
 
+def _matches(word: str, text: str) -> bool:
+    """英文按词边界匹配，中文直接子串。"""
+    if re.search(r"[\u4e00-\u9fff]", word):
+        return word in text
+    return re.search(rf"\b{re.escape(word)}\b", text) is not None
+
+
 def score_article(a: Article, cfg: Config) -> float:
-    text = f"{a.title} {a.summary}".lower()
+    title = a.title.lower()
+    text = f"{title} {a.summary.lower()}"
     score = 0.0
     for _, words in cfg.keywords.items():
         for w in words:
-            # 英文关键词按词边界匹配，中文直接子串
-            if re.search(r"\w" , w) and not re.search(r"[\u4e00-\u9fff]", w):
-                if re.search(rf"\b{re.escape(w)}\b", text):
-                    score += 1.0
-            else:
-                if w in text:
-                    score += 1.0
-    # 标题命中权重更高
-    title = a.title.lower()
-    for _, words in cfg.keywords.items():
-        for w in words:
-            if re.search(r"[\u4e00-\u9fff]", w):
-                if w in title:
-                    score += 1.0
-            elif re.search(rf"\b{re.escape(w)}\b", title):
+            if _matches(w, title):
+                score += 2.0
+            elif _matches(w, text):
                 score += 1.0
+    # 娱乐/体育/影视等偏离音乐的内容降权
+    for w in cfg.downgrade_keywords:
+        if _matches(w, title):
+            score -= 3.0
+        elif _matches(w, text):
+            score -= 1.0
     # 优先有图
     if a.image_url:
         score += 2.0
@@ -138,7 +140,7 @@ def select(
     before = len(pool)
     pool = [
         a for a in pool
-        if not any(w in a.title.lower() or w in a.summary.lower() for w in cfg.exclude_keywords)
+        if not any(_matches(w, a.title.lower()) for w in cfg.exclude_keywords)
     ]
     if before != len(pool):
         print(f"[select] dropped {before - len(pool)} entries by exclude_keywords")

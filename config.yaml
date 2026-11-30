@@ -27,26 +27,49 @@ feeds:
     weight: 1.0
     category: 行业
 
-# 标题含这些词直接丢弃（电商促销、无关内容）
+# 标题含这些词直接丢弃（电商促销、无关内容）。只匹配标题，避免误删正文偶然提到的文章。
 exclude_keywords:
   - black friday
   - cyber monday
   - promo code
   - coupon
   - best deals
-  - deal:
-  - deals:
   - giveaway
   - sponsored
+  - how to watch
+  - where to stream
+  - product recommendations
 
-# 关键词权重：标题/摘要中出现则加分，用于初筛排序
+# 命中则扣分（不是删除）：娱乐八卦、体育、影视、节日等偏离音乐本身的内容
+downgrade_keywords:
+  - nfl
+  - nba
+  - halftime show
+  - super bowl
+  - thanksgiving
+  - christmas
+  - holiday
+  - halloween
+  - sesame street
+  - lifetime movie
+  - tv series
+  - netflix
+  - reality show
+  - podcast
+  - tiktok
+  - instagram
+  - twitter
+  - kardashian
+  - celebrity
+
+# 关键词权重：标题命中 +2，摘要命中 +1。用于初筛排序。
 keywords:
-  新专辑: [album, lp, ep, single, track, song, release, debut, announce, unveil, share, drop, video, lyric video, mv, feat, featuring]
-  巡演: [tour, tour dates, live, concert, tickets, festival, residency, on the road, kickoff, kick off]
-  榜单: [no. 1, number one, billboard 200, hot 100, chart, charts, debut at, tops, topping, record, streaming record, spotify]
-  行业: [lawsuit, lawsuit, deal, signs, label, ceo, layoff, acquisition, streaming, spotify, apple music, revenue, rights, copyright, ai]
-  人物: [dies, died, dead, death, passing, tribute, mourn, hospitalized, arrested, lawsuit, divorce, married, welcomed, baby]
-  华语: [周杰伦, 华语, 国语, 香港, 台湾, 新加坡, 马来西亚, 林俊杰, 邓紫棋, 五月天, 张学友, 王菲, 刘德华, 陈奕迅]
+  新专辑: [album, lp, ep, single, track, song, release, debut, announce, unveil, share, drop, feat, featuring, collaborates, soundtrack, score, mixtape, deluxe, reissue, remix]
+  巡演: [tour, tour dates, live, concert, tickets, festival, residency, on the road, kickoff, kick off, tour dates, arena, stadium, concert tour]
+  榜单: [no. 1, number one, billboard 200, hot 100, chart, charts, debut at, tops, topping, record, streaming record, spotify, apple music, certification, platinum, gold]
+  行业: [lawsuit, deal, signs, label, ceo, layoff, acquisition, streaming, revenue, rights, copyright, ai, merger, acquisition, royalty, royalties, union]
+  人物: [dies, died, dead, death, passing, tribute, mourn, hospitalized, arrested, divorce, married, welcomed, baby, memoir, documentary]
+  华语: [周杰伦, 华语, 国语, 香港, 台湾, 新加坡, 马来西亚, 林俊杰, 邓紫棋, 五月天, 张学友, 王菲, 刘德华, 陈奕迅, mandopop, c-pop, k-pop, j-pop]
 
 # 每篇文章最多取多少条
 top_n: 15

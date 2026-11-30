@@ -11,6 +11,8 @@
 from __future__ import annotations
 
 import argparse
+import re
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,11 +36,20 @@ def main() -> int:
 
     if args.cover_only:
         issue_id = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        images_dir = Path(cfg.output_dir) / issue_id / "images"
+        issue_dir = Path(cfg.output_dir) / issue_id
+        images_dir = issue_dir / "images"
         images_dir.mkdir(parents=True, exist_ok=True)
-        cover = generate_cover(images_dir / "cover.jpg")
-        print(f"[main] cover: {cover or 'failed'}")
-        return 0 if cover else 1
+        cover = generate_cover(images_dir / f"cover-{issue_id}.jpg")
+        if not cover:
+            print("[main] cover generation failed")
+            return 1
+        # 同步更新 index.md 里的封面引用
+        md_path = issue_dir / "index.md"
+        if md_path.exists():
+            md = re.sub(r"!\[本周封面\]\([^)]*\)", f"![本周封面]({cover})", md_path.read_text(encoding="utf-8"))
+            md_path.write_text(md, encoding="utf-8")
+        print(f"[main] cover: {cover}")
+        return 0
     print(f"[main] fetching {len(cfg.feeds)} feeds ...")
     articles = fetch_all(cfg.feeds)
     if not articles:
@@ -60,10 +71,16 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     issue_id = now.strftime("%Y-%m-%d")
     output_root = Path(cfg.output_dir)
-    images_dir = output_root / issue_id / "images"
+    issue_dir = output_root / issue_id
+    images_dir = issue_dir / "images"
+
+    # 重跑同一期时清掉旧配图，避免上一次的残留文件和过期的图片引用
+    if images_dir.exists():
+        shutil.rmtree(images_dir)
+    images_dir.mkdir(parents=True, exist_ok=True)
 
     download_images(articles, images_dir)
-    cover = generate_cover(images_dir / "cover.jpg")
+    cover = generate_cover(images_dir / f"cover-{issue_id}.jpg")
 
     md = render(articles, cover, issue_id)
     path = write_article(md, output_root, issue_id)

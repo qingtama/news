@@ -8,13 +8,14 @@ from typing import List, Optional
 
 from .models import Article
 
-CATEGORY_ORDER = ["新专辑", "巡演", "榜单", "华语", "人物", "行业"]
+CATEGORY_ORDER = ["新专辑", "巡演", "榜单", "华语", "人物", "讣告", "行业"]
 CATEGORY_EMOJI = {
     "新专辑": "🎵",
     "巡演": "🎤",
     "榜单": "📈",
     "华语": "🀄",
     "人物": "🌟",
+    "讣告": "🕊️",
     "行业": "💼",
 }
 WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"]
@@ -65,13 +66,14 @@ def render(
         lines.append(f"![本周封面]({cover_path})")
         lines.append("")
 
-    # 导读
+    # 导读：列出全部条目，按分类分组
     lines.append("## 本周速览")
     lines.append("")
     groups = _group_by_category(articles)
     for cat, items in groups.items():
-        for a in items[:3]:
-            lines.append(f"- **[{cat}]** {_escape(a.headline or a.title)}")
+        emoji = CATEGORY_EMOJI.get(cat, "📌")
+        for a in items:
+            lines.append(f"- {emoji} {_escape(a.headline or a.title)}")
     lines.append("")
 
     # 正文
