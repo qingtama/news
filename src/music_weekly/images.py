@@ -28,18 +28,41 @@ def _ext_from_url(url: str, content_type: str) -> str:
     }.get(ct, "jpg")
 
 
+def _og_image(client: httpx.Client, page_url: str) -> Optional[str]:
+    """抓文章页的 og:image。Billboard/Rolling Stone 的 RSS 不含图片字段，
+    但文章页有 Open Graph 协议。只请求一次，失败即放弃。"""
+    try:
+        r = client.get(page_url)
+        r.raise_for_status()
+        if not r.text:
+            return None
+        m = re.search(
+            r'<meta[^>]+(?:property|name)=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+            r.text,
+        ) or re.search(
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']og:image["\']',
+            r.text,
+        )
+        return m.group(1) if m else None
+    except httpx.HTTPError:
+        return None
+
+
 def download_images(articles: List[Article], images_dir: Path) -> None:
     """把文章配图下载到本地，失败则跳过（文章不配图）。
 
     RSS 里的缩略图经常是站点通用图（logo、默认封面），多篇新闻会拿到同一张。
     这里按文件内容 hash 去重：同一张图只给第一条新闻用，其余视为无图。
+    RSS 没图时抓文章页 og:image 兜底。
     """
     images_dir.mkdir(parents=True, exist_ok=True)
     seen_hashes: set = set()
     with httpx.Client(headers={"User-Agent": UA}, follow_redirects=True, timeout=30.0) as client:
         for i, a in enumerate(articles):
             if not a.image_url:
-                continue
+                a.image_url = _og_image(client, a.url)
+                if not a.image_url:
+                    continue
             try:
                 r = client.get(a.image_url)
                 r.raise_for_status()
